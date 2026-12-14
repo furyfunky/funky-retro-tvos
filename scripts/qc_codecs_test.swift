@@ -52,7 +52,10 @@ func runAllCodecTests() throws {
 
     let srcDir = tmp.appendingPathComponent("src")
     try FileManager.default.createDirectory(at: srcDir, withIntermediateDirectories: true)
-    let romBytes = Data((0..<(256 * 1024)).map { UInt8(($0 * 13 + 7) & 0xFF) })
+    var romBytes = Data(capacity: 256 * 1024)
+    for i in 0..<(256 * 1024) {
+        romBytes.append(UInt8((i &* 13 &+ 7) & 0xFF))
+    }
     let romFile = srcDir.appendingPathComponent("Super Mario World.sfc")
     try romBytes.write(to: romFile)
 
@@ -88,9 +91,14 @@ func runAllCodecTests() throws {
     print("ALL CODEC QC TESTS PASSED (SHA-1, GZIP, RASTATE, ZIP DEFLATE & STORED)!")
 }
 
-do {
-    try runAllCodecTests()
-} catch {
-    fputs("QC TEST EXCEPTION: \(error)\n", stderr)
-    exit(1)
+@main
+struct QCCodecsRunner {
+    static func main() {
+        do {
+            try runAllCodecTests()
+        } catch {
+            fputs("QC TEST EXCEPTION: \(error)\n", stderr)
+            exit(1)
+        }
+    }
 }
