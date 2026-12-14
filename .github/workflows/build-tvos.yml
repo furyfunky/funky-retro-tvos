@@ -48,39 +48,6 @@ jobs:
             --out-frameworks build/cores \
             --out-ppsspp-zip FunkyRetroTV/Resources/ppsspp-assets.zip
 
-      - name: Inject optional private Tailscale server candidates (from Repo Secrets)
-        env:
-          RETRO_SERVERS_JSON: ${{ secrets.RETRO_SERVERS_JSON }}
-          POKEMON_SERVERS_JSON: ${{ secrets.POKEMON_SERVERS_JSON }}
-        run: |
-          python3 - <<'PY'
-          import json, os, plistlib
-          from pathlib import Path
-
-          retro_raw = os.environ.get("RETRO_SERVERS_JSON", "").strip()
-          if retro_raw:
-              servers = json.loads(retro_raw)
-              if isinstance(servers, list) and servers:
-                  for rel in ("FunkyRetroTV/Info.plist", "FunkyRetroTopShelf/Info.plist"):
-                      p = Path(rel)
-                      if p.exists():
-                          d = plistlib.loads(p.read_bytes())
-                          d["RetroDefaultServers"] = [str(s) for s in servers]
-                          p.write_bytes(plistlib.dumps(d))
-                          print(f"Injected {len(servers)} RetroDefaultServers into {rel}")
-
-          pk_raw = os.environ.get("POKEMON_SERVERS_JSON", "").strip()
-          if pk_raw:
-              servers = json.loads(pk_raw)
-              if isinstance(servers, list) and servers:
-                  p = Path("FunkyRetroTV/Info.plist")
-                  if p.exists():
-                      d = plistlib.loads(p.read_bytes())
-                      d["PokemonDefaultServers"] = [str(s) for s in servers]
-                      p.write_bytes(plistlib.dumps(d))
-                      print(f"Injected {len(servers)} PokemonDefaultServers into FunkyRetroTV/Info.plist")
-          PY
-
       - name: Generate Xcode project with XcodeGen
         run: xcodegen generate
 

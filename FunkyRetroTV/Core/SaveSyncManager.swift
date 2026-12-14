@@ -1,5 +1,4 @@
 import Foundation
-import UIKit
 
 /// Apple TV save-state slot naming (`atv-auto`, `atv1`...`atv9`) so 64-bit arm64 tvOS states
 /// never collide with 32-bit Web (`auto`, `1`...`9`) or Android TV (`tv-auto`, `tv1`...`tv9`) states.
@@ -361,7 +360,7 @@ final class PokemonSaveSync: GameSaveSyncProtocol {
     private(set) var usingLocalStateFallback = false
 
     private let sid = ServerConfig.shared.deviceId
-    private let label = "Apple TV (\(UIDevice.current.model))"
+    private let label = "Apple TV 4K"
     private var baseSha = ""
     private var lastHash: String?
     private var blankHash: String?

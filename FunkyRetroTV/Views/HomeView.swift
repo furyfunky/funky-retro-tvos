@@ -114,7 +114,7 @@ struct HomeView: View {
             Label("Không kết nối được NAS Retro Arcade", systemImage: "wifi.exclamationmark")
                 .font(.system(size: 26, weight: .bold))
                 .foregroundColor(FRTheme.danger)
-            Text("\(message)\n\nKiểm tra NAS (\(ServerConfig.shared.lanRetroBase)) đang bật và Apple TV cùng Wi-Fi nhà, hoặc bật Tailscale trong Cài đặt.")
+            Text("\(message)\n\nKiểm tra NAS (\(ServerConfig.shared.lanRetroBase)) đang bật và Apple TV đang nối cùng mạng LAN nhà. Có thể đổi IP trong Cài đặt.")
                 .font(.system(size: 19))
                 .foregroundColor(FRTheme.textSecondary)
             HStack(spacing: 16) {

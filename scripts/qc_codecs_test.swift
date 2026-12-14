@@ -86,7 +86,9 @@ func runAllCodecTests() throws {
 
     let outDir0 = tmp.appendingPathComponent("out-stored")
     let extracted0 = try ZipExtractor.extract(zipURL: zipStoredURL, to: outDir0, flatten: true)
-    assertCheck(extracted0.count == 1 && (try Data(contentsOf: extracted0[0])) == romBytes, "STORED ZIP mismatch")
+    assertCheck(extracted0.count == 1, "Expected 1 STORED file, got \(extracted0.count)")
+    let readBack0 = try Data(contentsOf: extracted0[0])
+    assertCheck(readBack0 == romBytes, "STORED ZIP mismatch")
 
     print("ALL CODEC QC TESTS PASSED (SHA-1, GZIP, RASTATE, ZIP DEFLATE & STORED)!")
 }

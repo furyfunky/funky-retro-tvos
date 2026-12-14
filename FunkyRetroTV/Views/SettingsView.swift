@@ -7,9 +7,7 @@ struct SettingsView: View {
 
     @State private var lanHostDraft: String = ""
     @State private var portDraft: String = ""
-    @State private var tailHostDraft: String = ""
     @State private var pkLanDraft: String = ""
-    @State private var pkTailDraft: String = ""
 
     @State private var cacheSizeText = "Đang tính…"
     @State private var diagLines: [String] = []
@@ -25,48 +23,25 @@ struct SettingsView: View {
                     Text("Cài đặt & Kiểm tra máy")
                         .font(.system(size: 42, weight: .heavy))
                         .foregroundColor(FRTheme.textPrimary)
-                    Text("Kết nối NAS LAN/Tailscale, bộ lọc hình ảnh 4K, tay cầm Bluetooth & bộ đệm ROM")
+                    Text("Kết nối NAS mạng LAN nhà, bộ lọc hình ảnh 4K, tay cầm Bluetooth & bộ đệm ROM")
                         .font(.system(size: 20))
                         .foregroundColor(FRTheme.textMuted)
                 }
 
-                // 1. NAS & Tailscale
-                settingsCard(title: "Máy chủ NAS & Tailscale", icon: "server.rack") {
+                // 1. NAS & Pokémon Anime (LAN)
+                settingsCard(title: "Máy chủ trong mạng LAN nhà", icon: "server.rack") {
                     HStack(spacing: 16) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("IP NAS (LAN)").font(.system(size: 16, weight: .semibold)).foregroundColor(FRTheme.textMuted)
+                            Text("IP NAS (Retro Arcade)").font(.system(size: 16, weight: .semibold)).foregroundColor(FRTheme.textMuted)
                             TextField("192.168.1.13", text: $lanHostDraft).frame(width: 300)
                         }
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Cổng Retro").font(.system(size: 16, weight: .semibold)).foregroundColor(FRTheme.textMuted)
+                            Text("Cổng").font(.system(size: 16, weight: .semibold)).foregroundColor(FRTheme.textMuted)
                             TextField("8130", text: $portDraft).frame(width: 140)
                         }
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("IP NAS Tailscale (khi ra ngoài)").font(.system(size: 16, weight: .semibold)).foregroundColor(FRTheme.textMuted)
-                            TextField("100.x.x.x", text: $tailHostDraft).frame(width: 340)
-                        }
-                    }
-
-                    HStack(spacing: 16) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Pokémon Anime (LAN)").font(.system(size: 16, weight: .semibold)).foregroundColor(FRTheme.textMuted)
-                            TextField("http://192.168.1.24:4211", text: $pkLanDraft).frame(width: 390)
-                        }
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Pokémon Anime (Tailscale)").font(.system(size: 16, weight: .semibold)).foregroundColor(FRTheme.textMuted)
-                            TextField("http://100.x.x.x:4211", text: $pkTailDraft).frame(width: 390)
-                        }
-                    }
-
-                    HStack(spacing: 12) {
-                        Text("Chế độ đường truyền:").font(.system(size: 19, weight: .semibold)).foregroundColor(FRTheme.textSecondary)
-                        ForEach(RouteMode.allCases) { mode in
-                            Button(mode.shortLabel) {
-                                config.routeMode = mode
-                                appState.showToast("Đã chọn: \(mode.label)")
-                                Task { await appState.loadAll(); await runDiagnostics() }
-                            }
-                            .buttonStyle(ArcadeChipButtonStyle(isSelected: config.routeMode == mode, activeColor: FRTheme.cyan))
+                            Text("Máy chủ Pokémon Anime (LAN)").font(.system(size: 16, weight: .semibold)).foregroundColor(FRTheme.textMuted)
+                            TextField("http://192.168.1.24:4211", text: $pkLanDraft).frame(width: 420)
                         }
                     }
 
@@ -77,7 +52,7 @@ struct SettingsView: View {
                         }
                         .buttonStyle(ArcadePrimaryButtonStyle())
 
-                        Button("Mặc định LAN (\(ServerConfig.defaultLanHost))") {
+                        Button("Mặc định (\(ServerConfig.defaultLanHost))") {
                             config.resetDefaults()
                             syncDrafts()
                             Task { await appState.loadAll(); await runDiagnostics() }
@@ -263,9 +238,7 @@ struct SettingsView: View {
     private func syncDrafts() {
         lanHostDraft = config.nasHost
         portDraft = String(config.retroPort)
-        tailHostDraft = config.nasTailHost
         pkLanDraft = config.pokemonBase
-        pkTailDraft = config.pokemonTailBase
     }
 
     private func saveNetworkFields() {
@@ -275,12 +248,10 @@ struct SettingsView: View {
         if let p = Int(portDraft.trimmingCharacters(in: .whitespaces)), p > 0 && p < 65536 {
             config.retroPort = p
         }
-        config.nasTailHost = tailHostDraft
         if !pkLanDraft.trimmingCharacters(in: .whitespaces).isEmpty {
             config.pokemonBase = pkLanDraft
         }
-        config.pokemonTailBase = pkTailDraft
-        appState.showToast("Đã lưu địa chỉ máy chủ")
+        appState.showToast("Đã lưu địa chỉ máy chủ LAN")
     }
 
     private func refreshCacheInfo() {
@@ -294,24 +265,18 @@ struct SettingsView: View {
         isCheckingDiag = true
         let cores = CoreCatalog.installedCoreCount()
         let lanPing = await RetroAPIClient.shared.pingStatus("\(config.lanRetroBase)/api/systems")
-        let tailPing: String
-        if let tail = config.tailRetroBase {
-            tailPing = await RetroAPIClient.shared.pingStatus("\(tail)/api/systems")
-        } else {
-            tailPing = "Chưa cấu hình"
-        }
         let pkPing = await RetroAPIClient.shared.pingStatus("\(config.activePokemonBase)/api/health")
         let atvSlotCode = await RetroAPIClient.shared.headStatus("\(config.activeRetroBase)/api/state/nes/probe/atv-auto")
-        let atvSlotLabel = (atvSlotCode == 404 || atvSlotCode == 200) ? "Hỗ trợ sẵn trên NAS (atv-auto / atv1–9)" : "NAS bản cũ (HTTP \(atvSlotCode) · dùng bộ đệm cục bộ)"
+        let atvSlotLabel = (atvSlotCode == 404 || atvSlotCode == 200)
+            ? "Hỗ trợ sẵn trên NAS (atv-auto / atv1–9)"
+            : "NAS bản cũ (HTTP \(atvSlotCode) · dùng bộ đệm cục bộ)"
         let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
 
         diagLines = [
             "Phiên bản app : Funky Retro tvOS v\(ver) (\(build)) · ID \(config.deviceId)",
             "Core nhúng sẵn: \(cores.installed) / \(cores.total) libretro frameworks (arm64 tvOS)",
-            "Đường đang nối: \(config.activeRetroBase) (\(config.routeLabel))",
             "NAS LAN       : \(config.lanRetroBase) → \(lanPing)",
-            "NAS Tailscale : \(config.tailRetroBase ?? "—") → \(tailPing)",
             "Save State ATV: \(atvSlotLabel)",
             "Pokémon Anime : \(config.activePokemonBase) → \(pkPing)"
         ]

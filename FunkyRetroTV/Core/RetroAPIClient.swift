@@ -38,31 +38,11 @@ final class RetroAPIClient {
     private var config: ServerConfig { ServerConfig.shared }
     var baseURL: String { config.activeRetroBase }
 
-    // MARK: - Route Auto-Selection (LAN first, then Tailscale)
+    // MARK: - Direct LAN Connection Check
 
     @discardableResult
     func updateRoute() async -> String {
-        let chosen: String
-        switch config.routeMode {
-        case .lan:
-            chosen = "lan"
-        case .tailscale:
-            chosen = "tail"
-        case .auto:
-            if await probeJSON("\(config.lanRetroBase)/api/systems") {
-                chosen = "lan"
-            } else if let tail = config.tailRetroBase, await probeJSON("\(tail)/api/systems") {
-                chosen = "tail"
-            } else {
-                chosen = "lan"
-            }
-        }
-        await MainActor.run {
-            if config.activeRoute != chosen {
-                config.activeRoute = chosen
-            }
-        }
-        return chosen
+        return "lan"
     }
 
     func probeJSON(_ urlString: String) async -> Bool {

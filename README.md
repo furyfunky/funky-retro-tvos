@@ -1,6 +1,6 @@
 # Funky Retro — Apple TV 4K (tvOS Native)
 
-Ứng dụng native **SwiftUI + Libretro C/ObjC++ + Metal 4K + OpenGL ES 3.0 + CoreAudio + CoreHaptics** cho **Apple TV 4K (tvOS 17+)**, kết nối trực tiếp kho **Retro Arcade trên NAS** (`192.168.1.13:8130` / Tailscale) và máy chủ **Pokémon Anime Version** (`:4211`).
+Ứng dụng native **SwiftUI + Libretro C/ObjC++ + Metal 4K + OpenGL ES 3.0 + CoreAudio + CoreHaptics** cho **Apple TV 4K (tvOS 17+)**, kết nối trực tiếp qua mạng LAN nhà tới kho **Retro Arcade trên NAS** (`192.168.1.13:8130`) và máy chủ **Pokémon Anime Version** (`192.168.1.24:4211`).
 
 ## Tính năng chính
 - **18 core Libretro arm64 tvOS nhúng sẵn (không cần jailbreak / không cần JIT):**
@@ -18,9 +18,6 @@
 
 ## Build `.ipa` tự động (0đ, không cần máy Mac)
 1. Push thư mục `retro-tvos/` lên GitHub repo công khai (`furyfunky/funky-retro-tvos`).
-   - Tuỳ chọn cấu hình GitHub Secrets để nạp thêm IP Tailscale mà không lộ trên repo công khai:
-     - `RETRO_SERVERS_JSON`: `["http://192.168.1.13:8130","http://100.x.x.x:8130"]`
-     - `POKEMON_SERVERS_JSON`: `["http://192.168.1.24:4211","http://100.x.x.x:4211"]`
 2. GitHub Actions (`macos-26`) tự động:
    - Chạy **QC Stage 1** (kiểm thử SHA-1, GZIP, RASTATE, ZIP STORED & DEFLATE)
    - Tải 18 core `tvos-arm64` từ Libretro buildbot + `PPSSPP.zip`

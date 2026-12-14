@@ -63,10 +63,14 @@ final class RetroMetalView: MTKView, MTKViewDelegate {
     var filterMode: RetroVideoFilter = .sharp
     var aspectMode: RetroAspectMode = .native
 
-    init(frame: CGRect) {
-        let dev = MTLCreateSystemDefaultDevice()
-        super.init(frame: frame, device: dev)
+    override init(frame frameRect: CGRect, device: MTLDevice?) {
+        let dev = device ?? MTLCreateSystemDefaultDevice()
+        super.init(frame: frameRect, device: dev)
         configureMetal(device: dev)
+    }
+
+    convenience init(frame: CGRect) {
+        self.init(frame: frame, device: MTLCreateSystemDefaultDevice())
     }
 
     required init(coder: NSCoder) {

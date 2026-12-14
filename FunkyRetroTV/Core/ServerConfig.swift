@@ -1,33 +1,7 @@
 import Combine
 import Foundation
 
-enum RouteMode: String, CaseIterable, Identifiable {
-    case auto = "auto"
-    case lan = "lan"
-    case tailscale = "tail"
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .auto: return "Tự động (LAN → Tailscale)"
-        case .lan: return "Chỉ LAN"
-        case .tailscale: return "Chỉ Tailscale"
-        }
-    }
-
-    var shortLabel: String {
-        switch self {
-        case .auto: return "Tự động"
-        case .lan: return "Chỉ LAN"
-        case .tailscale: return "Tailscale"
-        }
-    }
-}
-
-/// Persistent preferences & LAN/Tailscale server routing for Funky Retro Apple TV.
-/// Public source ships only standard LAN defaults; optional Tailscale URLs can be injected at
-/// build time via GitHub Secrets (`RETRO_SERVERS_JSON`, `POKEMON_SERVERS_JSON`) or entered in Settings.
+/// Persistent preferences for Funky Retro Apple TV (LAN-only home network).
 final class ServerConfig: ObservableObject {
     static let shared = ServerConfig()
 
@@ -43,20 +17,8 @@ final class ServerConfig: ObservableObject {
     @Published var retroPort: Int {
         didSet { defaults.set(retroPort, forKey: "retroPort") }
     }
-    @Published var nasTailHost: String {
-        didSet { defaults.set(nasTailHost.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "nasTailHost") }
-    }
     @Published var pokemonBase: String {
         didSet { defaults.set(Self.cleanURL(pokemonBase), forKey: "pokemonBase") }
-    }
-    @Published var pokemonTailBase: String {
-        didSet { defaults.set(Self.cleanURL(pokemonTailBase), forKey: "pokemonTailBase") }
-    }
-    @Published var routeMode: RouteMode {
-        didSet { defaults.set(routeMode.rawValue, forKey: "routeMode") }
-    }
-    @Published var activeRoute: String {
-        didSet { defaults.set(activeRoute, forKey: "activeRoute") }
     }
     @Published var romCacheGB: Int {
         didSet { defaults.set(romCacheGB, forKey: "romCacheGB") }
@@ -74,45 +36,10 @@ final class ServerConfig: ObservableObject {
     let deviceId: String
 
     private init() {
-        let infoRetro = Bundle.main.infoDictionary?["RetroDefaultServers"] as? [String] ?? []
-        let infoPokemon = Bundle.main.infoDictionary?["PokemonDefaultServers"] as? [String] ?? []
-
-        // Parse Info.plist injected LAN & Tailscale candidates cleanly
-        var plistLanHost = Self.defaultLanHost
-        var plistLanPort = Self.defaultRetroPort
-        var plistTailHost = ""
-        for raw in infoRetro {
-            if let u = URL(string: Self.ensureScheme(raw)), let h = u.host {
-                if h.hasPrefix("100.") || h.contains(".ts.net") {
-                    if plistTailHost.isEmpty { plistTailHost = h }
-                } else {
-                    plistLanHost = h
-                    if let p = u.port { plistLanPort = p }
-                }
-            }
-        }
-
-        var plistPkLan = Self.defaultPokemonLan
-        var plistPkTail = ""
-        for raw in infoPokemon {
-            let norm = Self.cleanURL(raw)
-            if let u = URL(string: norm), let h = u.host {
-                if h.hasPrefix("100.") || h.contains(".ts.net") {
-                    if plistPkTail.isEmpty { plistPkTail = norm }
-                } else {
-                    plistPkLan = norm
-                }
-            }
-        }
-
-        self.nasHost = Self.nonEmpty(defaults.string(forKey: "nasHost")) ?? plistLanHost
+        self.nasHost = Self.nonEmpty(defaults.string(forKey: "nasHost")) ?? Self.defaultLanHost
         let storedPort = defaults.integer(forKey: "retroPort")
-        self.retroPort = storedPort > 0 ? storedPort : plistLanPort
-        self.nasTailHost = Self.nonEmpty(defaults.string(forKey: "nasTailHost")) ?? plistTailHost
-        self.pokemonBase = Self.nonEmpty(defaults.string(forKey: "pokemonBase")) ?? plistPkLan
-        self.pokemonTailBase = Self.nonEmpty(defaults.string(forKey: "pokemonTailBase")) ?? plistPkTail
-        self.routeMode = RouteMode(rawValue: defaults.string(forKey: "routeMode") ?? "auto") ?? .auto
-        self.activeRoute = defaults.string(forKey: "activeRoute") ?? "lan"
+        self.retroPort = storedPort > 0 ? storedPort : Self.defaultRetroPort
+        self.pokemonBase = Self.nonEmpty(defaults.string(forKey: "pokemonBase")) ?? Self.defaultPokemonLan
 
         let storedCache = defaults.integer(forKey: "romCacheGB")
         self.romCacheGB = storedCache > 0 ? storedCache : 6
@@ -133,42 +60,20 @@ final class ServerConfig: ObservableObject {
         }
     }
 
-    var isOnTailscale: Bool { activeRoute == "tail" }
-    var routeLabel: String { isOnTailscale ? "qua Tailscale" : "qua LAN" }
-
+    var routeLabel: String { "LAN (\(nasHost))" }
     var lanRetroBase: String { "http://\(nasHost):\(retroPort)" }
-    var tailRetroBase: String? {
-        let h = nasTailHost.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !h.isEmpty else { return nil }
-        return "http://\(h):\(retroPort)"
-    }
-
-    var activeRetroBase: String {
-        if isOnTailscale, let tail = tailRetroBase { return tail }
-        return lanRetroBase
-    }
-
-    var activePokemonBase: String {
-        if isOnTailscale, !pokemonTailBase.isEmpty { return pokemonTailBase }
-        return pokemonBase
-    }
+    var activeRetroBase: String { lanRetroBase }
+    var activePokemonBase: String { pokemonBase }
 
     func resetDefaults() {
         nasHost = Self.defaultLanHost
         retroPort = Self.defaultRetroPort
         pokemonBase = Self.defaultPokemonLan
-        routeMode = .auto
     }
 
     private static func nonEmpty(_ s: String?) -> String? {
         guard let t = s?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
         return t
-    }
-
-    private static func ensureScheme(_ raw: String) -> String {
-        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if s.hasPrefix("http://") || s.hasPrefix("https://") { return s }
-        return "http://\(s)"
     }
 
     private static func cleanURL(_ raw: String) -> String {
