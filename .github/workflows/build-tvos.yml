@@ -1,0 +1,153 @@
+name: Build & QC Funky Retro Apple TV (tvOS IPA)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Xuất bản bản Release (để atvloadly tự cập nhật)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-tvos:
+    runs-on: macos-26
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Inspect Xcode & tvOS SDK
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i appletvos || true
+
+      - name: Install XcodeGen
+        run: |
+          which xcodegen || brew install xcodegen
+
+      - name: QC Stage 1 — Unit-test binary codecs (GZIP, RASTATE, ZIP STORED & DEFLATE)
+        run: |
+          swiftc -O -lz \
+            -import-objc-header scripts/qc_bridging.h \
+            FunkyRetroTV/Core/ZipAndGzip.swift \
+            scripts/qc_codecs_test.swift \
+            -o /tmp/qc_codecs_test
+          /tmp/qc_codecs_test
+
+      - name: Fetch 18 arm64 tvOS Libretro frameworks & PPSSPP assets
+        run: |
+          python3 scripts/fetch_tvos_cores.py \
+            --out-frameworks build/cores \
+            --out-ppsspp-zip FunkyRetroTV/Resources/ppsspp-assets.zip
+
+      - name: Inject optional private Tailscale server candidates (from Repo Secrets)
+        env:
+          RETRO_SERVERS_JSON: ${{ secrets.RETRO_SERVERS_JSON }}
+          POKEMON_SERVERS_JSON: ${{ secrets.POKEMON_SERVERS_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os, plistlib
+          from pathlib import Path
+
+          retro_raw = os.environ.get("RETRO_SERVERS_JSON", "").strip()
+          if retro_raw:
+              servers = json.loads(retro_raw)
+              if isinstance(servers, list) and servers:
+                  for rel in ("FunkyRetroTV/Info.plist", "FunkyRetroTopShelf/Info.plist"):
+                      p = Path(rel)
+                      if p.exists():
+                          d = plistlib.loads(p.read_bytes())
+                          d["RetroDefaultServers"] = [str(s) for s in servers]
+                          p.write_bytes(plistlib.dumps(d))
+                          print(f"Injected {len(servers)} RetroDefaultServers into {rel}")
+
+          pk_raw = os.environ.get("POKEMON_SERVERS_JSON", "").strip()
+          if pk_raw:
+              servers = json.loads(pk_raw)
+              if isinstance(servers, list) and servers:
+                  p = Path("FunkyRetroTV/Info.plist")
+                  if p.exists():
+                      d = plistlib.loads(p.read_bytes())
+                      d["PokemonDefaultServers"] = [str(s) for s in servers]
+                      p.write_bytes(plistlib.dumps(d))
+                      print(f"Injected {len(servers)} PokemonDefaultServers into FunkyRetroTV/Info.plist")
+          PY
+
+      - name: Generate Xcode project with XcodeGen
+        run: xcodegen generate
+
+      - name: Build unsigned tvOS app (Release, arm64)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build \
+            -project FunkyRetroTV.xcodeproj \
+            -scheme FunkyRetroTV \
+            -configuration Release \
+            -sdk appletvos \
+            -destination 'generic/platform=tvOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            | tee build/xcodebuild.log
+
+      - name: Embed 18 tvOS Libretro frameworks into FunkyRetro.app
+        run: |
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-appletvos -maxdepth 1 -name "*.app" | head -n 1)
+          echo "Found app bundle: $APP_PATH"
+          test -d "$APP_PATH"
+          mkdir -p "$APP_PATH/Frameworks"
+          cp -R build/cores/*.framework "$APP_PATH/Frameworks/"
+          ls -la "$APP_PATH/Frameworks"
+
+      - name: QC Stage 2 — Verify IPA bundle, Metal shaders, TopShelf & all 18 cores ABI/Mach-O
+        run: |
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-appletvos -maxdepth 1 -name "*.app" | head -n 1)
+          python3 scripts/qc_ipa.py "$APP_PATH"
+
+      - name: Package unsigned FunkyRetro-AppleTV.ipa
+        run: |
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-appletvos -maxdepth 1 -name "*.app" | head -n 1)
+          rm -rf build/ipa Payload
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../../FunkyRetro-AppleTV.ipa Payload
+          cd ../..
+          ls -lh FunkyRetro-AppleTV.ipa
+
+      - name: Upload FunkyRetro-AppleTV.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FunkyRetro-AppleTV-ipa
+          path: FunkyRetro-AppleTV.ipa
+          retention-days: 30
+
+      - name: Publish GitHub Release (for 1-click / auto-update in atvloadly)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'push' || inputs.publish_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: "Funky Retro Apple TV (${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Latest Build' }})"
+          body: |
+            Ứng dụng native **Funky Retro cho Apple TV 4K (tvOS 17+)** kết nối trực tiếp kho **Retro Arcade trên NAS** (~11.500 game) và **Pokémon Anime Version**.
+
+            - **18 core Libretro arm64 tvOS nhúng sẵn:** NES, SNES, GB/GBC, GBA (+ Pokémon Anime), Genesis/SMS/GG/SG-1000, PC Engine, Atari 2600/5200/7800/Jaguar, Arcade/Neo Geo (FBNeo, MAME 2003+, FBA2012 CPS1/CPS2), PS1 (PCSX ReARMed), N64 (Mupen64Plus-Next), PSP (PPSSPP), NDS (melonDS).
+            - **Đồ họa kép Metal 4K + OpenGL ES 3.0:** Bộ lọc `Sharp 4K`, `Pixel Gốc`, `CRT Cổ Điển`, `Mịn` + `CoreAudio RemoteIO` độ trễ thấp.
+            - **Đồng bộ 2 chiều lên NAS:** Save trong game (SRAM, PSP `SAVEDATA`, NDS `.sav`, Pokémon Anime save chung có khoá phiên) dùng chung 100% với PC/Web/Android TV; Save State dùng ô riêng `atv-auto`, `atv1`–`atv9` kèm ảnh chụp JPEG không đụng slot Web.
+            - **Tay cầm Bluetooth (1–4 người) + Rung CoreHaptics + Siri Remote + Top Shelf.**
+
+            Cài đặt qua `atvloadly`: tải `FunkyRetro-AppleTV.ipa` hoặc dán link repo này vào mục **Sources / GitHub Releases** để tự cập nhật & tự gia hạn 7 ngày.
+          files: FunkyRetro-AppleTV.ipa
+          make_latest: true
+          overwrite_files: true

@@ -1,0 +1,84 @@
+name: FunkyRetroTV
+options:
+  bundleIdPrefix: com.funkyretro
+  deploymentTarget:
+    tvOS: "17.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+targets:
+  FunkyRetroTV:
+    type: application
+    platform: tvOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: FunkyRetroTV
+        excludes:
+          - "**/*.md"
+    dependencies:
+      - target: FunkyRetroTopShelf
+        embed: true
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: OpenGLES.framework
+      - sdk: QuartzCore.framework
+      - sdk: GameController.framework
+      - sdk: CoreHaptics.framework
+      - sdk: AudioToolbox.framework
+      - sdk: AVFoundation.framework
+      - sdk: TVServices.framework
+      - sdk: libz.tbd
+    settings:
+      base:
+        PRODUCT_NAME: FunkyRetro
+        PRODUCT_BUNDLE_IDENTIFIER: com.funkyretro.tvos
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: FunkyRetroTV/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: FunkyRetroTV/Engine/FunkyRetro-Bridging-Header.h
+        SWIFT_VERSION: "5.0"
+        CLANG_CXX_LANGUAGE_STANDARD: "gnu++17"
+        CLANG_CXX_LIBRARY: "libc++"
+        TARGETED_DEVICE_FAMILY: "3"
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-ObjC"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+    scheme:
+      testTargets: []
+
+  FunkyRetroTopShelf:
+    type: app-extension
+    platform: tvOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: FunkyRetroTopShelf
+    dependencies:
+      - sdk: TVServices.framework
+    settings:
+      base:
+        PRODUCT_NAME: FunkyRetroTopShelf
+        PRODUCT_BUNDLE_IDENTIFIER: com.funkyretro.tvos.topshelf
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: FunkyRetroTopShelf/Info.plist
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "3"
+        SKIP_INSTALL: "YES"
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+          - "@executable_path/../../Frameworks"

@@ -1,0 +1,9 @@
+build/
+DerivedData/
+*.xcodeproj
+*.xcworkspace
+*.ipa
+.DS_Store
+FunkyRetroTV/Resources/ppsspp-assets.zip
+__pycache__/
+*.pyc
