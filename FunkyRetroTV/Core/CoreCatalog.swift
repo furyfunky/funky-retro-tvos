@@ -78,9 +78,7 @@ enum CoreCatalog {
             "ppsspp_button_preference": "Cross",
             "ppsspp_frameskip": "0",
             "ppsspp_auto_frameskip": "disabled",
-            "ppsspp_ignore_bad_memory_access": "enabled",
-            "ppsspp_gpu_hardware_transform": "enabled",
-            "ppsspp_vertex_cache": "enabled"
+            "ppsspp_ignore_bad_memory_access": "enabled"
         ],
         safeOptions: [
             "ppsspp_cpu_core": "Interpreter",
@@ -99,8 +97,7 @@ enum CoreCatalog {
         options: [
             "pcsx_rearmed_drc": "disabled",
             "pcsx_rearmed_memcard2": "disabled",
-            "pcsx_rearmed_neon_interlace_enable": "disabled",
-            "pcsx_rearmed_neon_enhancement_enable": "disabled"
+            "pcsx_rearmed_neon_interlace_enable_v2": "disabled"
         ],
         safeOptions: [
             "pcsx_rearmed_drc": "disabled",
@@ -116,14 +113,11 @@ enum CoreCatalog {
         frameworkBase: "melonds.libretro",
         displayName: "Nintendo DS (melonDS)",
         options: [
-            "melonds_jit_enable": "disabled",
             "melonds_threaded_renderer": "enabled",
             "melonds_touch_mode": "Joystick",
-            "melonds_screen_layout": "Left/Right",
-            "melonds_audio_bitrate": "Automatic"
+            "melonds_screen_layout": "Left/Right"
         ],
         safeOptions: [
-            "melonds_jit_enable": "disabled",
             "melonds_threaded_renderer": "disabled"
         ],
         defaultFilter: .sharp,

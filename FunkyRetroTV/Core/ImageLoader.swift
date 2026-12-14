@@ -28,16 +28,15 @@ final class RetroImageCache {
     func load(_ url: URL, bypassCache: Bool = false) async -> UIImage? {
         if !bypassCache, let hit = cached(url) { return hit }
 
-        let task: Task<UIImage?, Never>
-        lock.lock()
-        if !bypassCache, let existing = inFlight[url] {
-            task = existing
-        } else {
+        let task: Task<UIImage?, Never> = lock.withLock {
+            if !bypassCache, let existing = inFlight[url] {
+                return existing
+            }
             let created = Task<UIImage?, Never> {
                 defer {
-                    self.lock.lock()
-                    self.inFlight.removeValue(forKey: url)
-                    self.lock.unlock()
+                    self.lock.withLock {
+                        self.inFlight.removeValue(forKey: url)
+                    }
                 }
                 var req = URLRequest(url: url)
                 if bypassCache { req.cachePolicy = .reloadIgnoringLocalCacheData }
@@ -52,9 +51,8 @@ final class RetroImageCache {
                 return img
             }
             if !bypassCache { inFlight[url] = created }
-            task = created
+            return created
         }
-        lock.unlock()
         return await task.value
     }
 

@@ -2,6 +2,9 @@ import Combine
 import SwiftUI
 import UIKit
 
+/// RetroCoreBridge serializes all libretro calls internally via its emulation thread & locks.
+extension RetroCoreBridge: @unchecked Sendable {}
+
 /// Non-isolated ObjC delegate proxy so high-frequency 60fps video frames & rumble callbacks
 /// never hop unnecessarily through MainActor.
 private final class CoreDelegateProxy: NSObject, RetroCoreDelegate {
@@ -280,6 +283,7 @@ final class EmulatorSessionViewModel: ObservableObject {
 
             hostVC.switchToHWRender(spec.usesHWRender)
             hostVC.applyVideoSettings(filter: filterMode, aspect: aspectMode)
+            hostVC.view.layoutIfNeeded()
 
             bridge.start(
                 corePath: coreBinPath,

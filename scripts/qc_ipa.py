@@ -105,6 +105,11 @@ def main():
         if (fw_dir / "_CodeSignature").exists():
             errors.append(f"Stale _CodeSignature inside {core_base}.framework (breaks atvloadly signing)")
 
+        # Verify no stale embedded LC_CODE_SIGNATURE remains inside Mach-O binary
+        sig_check = subprocess.run(["codesign", "-dv", str(bin_path)], capture_output=True, text=True)
+        if sig_check.returncode == 0:
+            errors.append(f"{core_base}: still carries an embedded code signature (must be stripped for atvloadly)")
+
         # Check arch & tvOS platform
         file_out = run(["file", str(bin_path)])
         if "arm64" not in file_out:

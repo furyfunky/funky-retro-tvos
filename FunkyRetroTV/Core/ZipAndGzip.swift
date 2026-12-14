@@ -209,7 +209,6 @@ enum ZipExtractor {
 
             let method = readU16(data, at: pos + 10)
             let compSize = Int(readU32(data, at: pos + 20))
-            let uncompSize = Int(readU32(data, at: pos + 24))
             let nameLen = Int(readU16(data, at: pos + 28))
             let extraLen = Int(readU16(data, at: pos + 30))
             let commentLen = Int(readU16(data, at: pos + 32))

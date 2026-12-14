@@ -150,6 +150,10 @@ def sanitize_framework(fw_dir: Path, core_base: str):
         raise RuntimeError(f"Missing binary {bin_path}")
     bin_path.chmod(0o755)
 
+    # Strip any embedded Mach-O LC_CODE_SIGNATURE before install_name_tool so atvloadly signs a pristine binary
+    if shutil.which("codesign"):
+        subprocess.run(["codesign", "--remove-signature", str(bin_path)], check=False)
+
     # Fix install_name on macOS if install_name_tool is available
     if shutil.which("install_name_tool"):
         new_id = f"@rpath/{core_base}.framework/{core_base}"
