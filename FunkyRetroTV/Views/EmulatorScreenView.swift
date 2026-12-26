@@ -823,7 +823,9 @@ struct EmulatorScreenView: View {
             } else if vm.phase == .loading {
                 vm.forceQuit()
             } else if vm.phase == .playing {
-                vm.openMenu()
+                if !RetroInputManager.shared.recentlyPressedGamepadFaceButton {
+                    vm.openMenu()
+                }
             }
         }
         .alert(

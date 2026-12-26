@@ -43,6 +43,7 @@ struct SystemsView: View {
 
 struct SystemLibraryView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var inputManager: RetroInputManager
     let system: RetroSystem
     let onBack: () -> Void
 
@@ -100,9 +101,12 @@ struct SystemLibraryView: View {
                         Text("\(filteredGames.count) / \(allGames.count) game")
                             .foregroundColor(accent)
                             .fontWeight(.bold)
-                        if CoreCatalog.needsGamepad(system.id) {
+                        if let padName = inputManager.primaryPadSummary {
+                            Text("· 🎮 Đã nối: \(padName)")
+                                .foregroundColor(FRTheme.green)
+                        } else if CoreCatalog.needsGamepad(system.id) {
                             Text("· 🎮 Cần tay cầm Bluetooth")
-                                .foregroundColor(FRTheme.textMuted)
+                                .foregroundColor(FRTheme.amber)
                         } else {
                             Text("· Chơi được bằng Tay cầm hoặc Siri Remote")
                                 .foregroundColor(FRTheme.green)

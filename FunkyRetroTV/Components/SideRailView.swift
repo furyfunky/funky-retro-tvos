@@ -70,7 +70,7 @@ struct SideRailView: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundColor(inputManager.hasRealGamepad ? FRTheme.cyan : FRTheme.textDim)
                     if isExpanded {
-                        Text(inputManager.hasRealGamepad ? "\(inputManager.connectedPads.count) tay cầm" : "Siri Remote")
+                        Text(inputManager.primaryPadSummary ?? "Siri Remote")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundColor(inputManager.hasRealGamepad ? FRTheme.cyan : FRTheme.textMuted)
                             .lineLimit(1)

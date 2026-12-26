@@ -90,8 +90,8 @@ struct SettingsView: View {
 
                 // 3. Controllers & Cheats
                 settingsCard(title: "Tay cầm Bluetooth & Điều khiển", icon: "gamecontroller.fill") {
-                    if inputManager.connectedPads.isEmpty {
-                        Text("Chưa có tay cầm Bluetooth nào đang kết nối (đang dùng Siri Remote). Ghép PS5 DualSense, Xbox Wireless, Nintendo Switch Pro hoặc 8BitDo trong Cài đặt Apple TV › Điều khiển từ xa và thiết bị › Bluetooth.")
+                    if inputManager.connectedPads.isEmpty && !inputManager.hasKeyboardConnected {
+                        Text("Chưa nhận thấy tay cầm Bluetooth nào (đang dùng Siri Remote).\n• Với 8BitDo Micro: gạt công tắc đáy sang chữ S (Switch) rồi ghép trong Cài đặt Apple TV › Điều khiển từ xa & thiết bị › Bluetooth.\n• Hỗ trợ PS5 DualSense, Xbox Wireless, Switch Pro, 8BitDo (S/D/K).")
                             .font(.system(size: 18))
                             .foregroundColor(FRTheme.textMuted)
                     } else {
@@ -106,6 +106,9 @@ struct SettingsView: View {
                                     Text(pad.name)
                                         .font(.system(size: 20, weight: .semibold))
                                         .foregroundColor(FRTheme.textPrimary)
+                                    Text("(\(pad.profileKind)\(pad.isStickless ? " · Stickless" : ""))")
+                                        .font(.system(size: 16))
+                                        .foregroundColor(FRTheme.textMuted)
                                     if pad.hasHaptics {
                                         Text("· Có rung Haptics")
                                             .font(.system(size: 17))
@@ -113,10 +116,28 @@ struct SettingsView: View {
                                     }
                                 }
                             }
+                            if inputManager.hasKeyboardConnected {
+                                Text("⌨️ Phát hiện chế độ Bàn phím (8BitDo K-mode / Keyboard) — nên gạt 8BitDo sang chế độ S (Switch) để Apple TV nhận đủ nút chuẩn tay cầm.")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundColor(FRTheme.amber)
+                            }
                         }
                     }
 
+                    if !inputManager.lastTestedButton.isEmpty {
+                        Text("Vừa bấm: \(inputManager.lastTestedButton)")
+                            .font(.system(size: 19, weight: .bold, design: .monospaced))
+                            .foregroundColor(FRTheme.green)
+                    }
+
                     HStack(spacing: 14) {
+                        Button("Quét lại tay cầm") {
+                            inputManager.startDiscovery()
+                            inputManager.refreshControllers()
+                            appState.showToast(inputManager.hasRealGamepad ? "Đã tìm thấy \(inputManager.primaryPadSummary ?? "tay cầm")" : "Chưa thấy tay cầm từ tvOS")
+                        }
+                        .buttonStyle(ArcadePrimaryButtonStyle())
+
                         Button(swapABState ? "Bố cục nút: Đảo A ↔ B (Xbox)" : "Bố cục nút: Chuẩn Nintendo / SNES") {
                             swapABState.toggle()
                             RetroInputManager.shared.swapAB = swapABState
@@ -129,7 +150,7 @@ struct SettingsView: View {
                         }
                         .buttonStyle(ArcadeGlassButtonStyle(isSelected: rumbleState, accentFill: FRTheme.green.opacity(0.35)))
 
-                        if inputManager.hasRealGamepad {
+                        if !inputManager.connectedPads.isEmpty {
                             Button("Thử rung") {
                                 inputManager.testRumble()
                             }
@@ -142,6 +163,20 @@ struct SettingsView: View {
                             config.cheatsEnabled.toggle()
                         }
                         .buttonStyle(ArcadeGlassButtonStyle(isSelected: config.cheatsEnabled, accentFill: FRTheme.accent.opacity(0.35)))
+                    }
+
+                    if !inputManager.rawDeviceDiagnostics.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Thiết bị tvOS đang báo về:")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(FRTheme.textMuted)
+                            ForEach(inputManager.rawDeviceDiagnostics, id: \.self) { line in
+                                Text(line)
+                                    .font(.system(size: 15, design: .monospaced))
+                                    .foregroundColor(FRTheme.textDim)
+                            }
+                        }
+                        .padding(.top, 4)
                     }
 
                     Text("Mở menu trong game: bấm cùng lúc Select + Start (hoặc L3 + R3 / nút Home) trên tay cầm, hoặc bấm nút Menu/Back trên Siri Remote.")
@@ -210,7 +245,11 @@ struct SettingsView: View {
         .onAppear {
             syncDrafts()
             refreshCacheInfo()
+            inputManager.setButtonTesterActive(true)
             Task { await runDiagnostics() }
+        }
+        .onDisappear {
+            inputManager.setButtonTesterActive(false)
         }
     }
 

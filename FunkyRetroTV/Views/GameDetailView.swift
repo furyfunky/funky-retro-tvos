@@ -41,15 +41,23 @@ struct GameDetailView: View {
                 onDismiss()
             }
         }
-        .alert("Game này cần tay cầm Bluetooth", isPresented: $showNoPadWarning) {
+        .alert("Chưa nhận thấy tay cầm Bluetooth", isPresented: $showNoPadWarning) {
+            Button("Quét lại tay cầm") {
+                inputManager.startDiscovery()
+                inputManager.refreshControllers()
+                if inputManager.hasRealGamepad {
+                    startGameNow(resumeSlot: pendingResumeSlot)
+                }
+            }
             Button("Vẫn mở game") {
                 startGameNow(resumeSlot: pendingResumeSlot)
             }
             Button("Đóng", role: .cancel) {}
         } message: {
-            Text("Hệ máy \(appState.systemName(for: presentation.sys)) có nhiều nút bấm, cần kết nối tay cầm (PS5 DualSense, Xbox, 8BitDo, Switch Pro…) trong Cài đặt Apple TV › Bluetooth để chơi.")
+            Text("Hệ máy \(appState.systemName(for: presentation.sys)) cần tay cầm Bluetooth. Nếu anh dùng 8BitDo Micro, hãy gạt công tắc đáy sang chế độ S (Switch) và ghép lại trong Cài đặt Apple TV › Bluetooth, hoặc xem mục Cài đặt › Tay cầm trong app.")
         }
         .task {
+            inputManager.refreshControllers()
             currentIdParam = presentation.idParam
             await loadLaunchInfo()
         }
@@ -90,10 +98,14 @@ struct GameDetailView: View {
                         .padding(.vertical, 5)
                         .background(Capsule().fill(accent))
 
-                    if CoreCatalog.needsGamepad(presentation.sys) {
-                        Label("Cần tay cầm", systemImage: "gamecontroller.fill")
+                    if let padName = inputManager.primaryPadSummary {
+                        Label("Đã nối: \(padName)", systemImage: "gamecontroller.fill")
                             .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(inputManager.hasRealGamepad ? FRTheme.green : FRTheme.amber)
+                            .foregroundColor(FRTheme.green)
+                    } else if CoreCatalog.needsGamepad(presentation.sys) {
+                        Label("Cần tay cầm Bluetooth", systemImage: "gamecontroller.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(FRTheme.amber)
                     } else {
                         Label("Tay cầm / Siri Remote", systemImage: "appletvremote.gen4.fill")
                             .font(.system(size: 16, weight: .semibold))
@@ -321,6 +333,7 @@ struct GameDetailView: View {
     }
 
     private func attemptPlay(resumeSlot: String?) {
+        inputManager.refreshControllers()
         if CoreCatalog.needsGamepad(presentation.sys) && !inputManager.hasRealGamepad {
             pendingResumeSlot = resumeSlot
             showNoPadWarning = true

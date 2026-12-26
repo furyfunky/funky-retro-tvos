@@ -52,6 +52,10 @@
 		</dict>
 		<dict>
 			<key>ProfileName</key>
+			<string>DirectionalGamepad</string>
+		</dict>
+		<dict>
+			<key>ProfileName</key>
 			<string>MicroGamepad</string>
 		</dict>
 	</array>

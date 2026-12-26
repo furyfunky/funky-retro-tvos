@@ -34,7 +34,7 @@ final class RetroImageCache {
             }
             let created = Task<UIImage?, Never> {
                 defer {
-                    self.lock.withLock {
+                    _ = self.lock.withLock {
                         self.inFlight.removeValue(forKey: url)
                     }
                 }

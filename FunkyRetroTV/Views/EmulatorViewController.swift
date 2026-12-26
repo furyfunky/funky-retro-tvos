@@ -12,10 +12,17 @@ final class EmulatorHostViewController: GCEventViewController {
     var isGameplayFocused: Bool = false {
         didSet {
             controllerUserInteractionEnabled = !isGameplayFocused
+            if isGameplayFocused {
+                becomeFirstResponder()
+            } else {
+                resignFirstResponder()
+            }
         }
     }
     var remotePlayable: Bool = false
     var onMenuPressed: (() -> Void)?
+
+    override var canBecomeFirstResponder: Bool { true }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -88,7 +95,9 @@ final class EmulatorHostViewController: GCEventViewController {
         var unhandled = Set<UIPress>()
         for press in presses {
             if press.type == .menu {
-                onMenuPressed?()
+                if !RetroInputManager.shared.recentlyPressedGamepadFaceButton {
+                    onMenuPressed?()
+                }
                 continue
             }
             if remotePlayable && RetroInputManager.shared.handleRemotePress(type: press.type, down: false) {
