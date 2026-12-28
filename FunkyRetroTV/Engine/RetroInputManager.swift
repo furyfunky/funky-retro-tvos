@@ -353,6 +353,15 @@ final class RetroInputManager: ObservableObject {
 
     // MARK: - Extended Gamepad Handler (PS5 / Xbox / Switch / 8BitDo S-mode & Pro)
 
+    /// Emulated systems map the face buttons by position (SNES layout). Family games print the button's letter in their
+    /// hints instead, so on pads without Nintendo labels (Xbox, PlayStation, MFi) A has to stay A.
+    private func facesSwapped(_ ctrl: GCController?) -> Bool {
+        guard activeSys == "web", let ctrl else { return swapAB }
+        let name = "\(ctrl.vendorName ?? "") \(ctrl.productCategory)".lowercased()
+        let nintendoLabels = ["8bitdo", "nintendo", "switch", "joy-con", "pro controller", "snes"].contains { name.contains($0) }
+        return swapAB != !nintendoLabels
+    }
+
     private func handleExtendedGamepadUpdate(_ gp: GCExtendedGamepad, port: Int, stickless: Bool) {
         guard let bridge, isGameplayActive else { return }
         let p = UInt32(port)
@@ -379,7 +388,7 @@ final class RetroInputManager: ObservableObject {
             comboTriggered = false
         }
 
-        let swap = swapAB
+        let swap = facesSwapped(gp.controller)
         let r2Down = gp.rightTrigger.value > 0.25
         let l2Down = gp.leftTrigger.value > 0.25
 
@@ -488,7 +497,7 @@ final class RetroInputManager: ObservableObject {
             comboTriggered = false
         }
 
-        let swap = swapAB
+        let swap = facesSwapped(profile.device as? GCController)
         bridge.setButton(swap ? .a : .b, pressed: btnA, forPort: p)
         bridge.setButton(swap ? .b : .a, pressed: btnB, forPort: p)
         bridge.setButton(swap ? .x : .y, pressed: btnX, forPort: p)

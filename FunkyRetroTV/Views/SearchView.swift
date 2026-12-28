@@ -162,7 +162,7 @@ struct SearchView: View {
             do {
                 let raw = try await RetroAPIClient.shared.search(query: trimmed)
                 if !Task.isCancelled {
-                    results = raw.filter { CoreCatalog.isPlayable(sys: $0.sys ?? "") }
+                    results = raw.filter { CoreCatalog.isPlayable(game: $0, sys: $0.sys ?? "") }
                 }
             } catch {
                 if !Task.isCancelled { errorMsg = error.localizedDescription }

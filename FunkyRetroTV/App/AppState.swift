@@ -96,6 +96,9 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Keys of the "web" shelf games playable here (native core in the bundle).
+    private var familyGameKeys: Set<String> = []
+
     func loadAll() async {
         isLoadingHome = true
         connectionError = nil
@@ -109,8 +112,17 @@ final class AppState: ObservableObject {
                 systemNames[s.id] = s.name
                 systemShorts[s.id] = s.short
             }
-            let playable = rawSystems.filter { s in
-                s.unsupported == nil && s.count > 0 && CoreCatalog.isPlayable(sys: s.id)
+            // The "web" shelf holds browser games too; here it counts only the ones with a native core.
+            if CoreCatalog.isPlayable(sys: "web") {
+                let family = (try? await RetroAPIClient.shared.fetchGames(sys: "web")) ?? []
+                familyGameKeys = Set(family.map(\.key))
+            }
+            let playable = rawSystems.compactMap { s -> RetroSystem? in
+                guard s.unsupported == nil, s.count > 0, CoreCatalog.isPlayable(sys: s.id) else { return nil }
+                guard s.isWeb else { return s }
+                guard !familyGameKeys.isEmpty else { return nil }
+                return RetroSystem(id: s.id, name: s.name, short: s.short, maker: s.maker, year: s.year,
+                                   count: familyGameKeys.count, unsupported: nil, arcade: s.arcade, web: s.web, core: s.core)
             }
             self.systems = playable
             self.totalGamesCount = playable.reduce(0) { $0 + $1.count }
@@ -132,10 +144,10 @@ final class AppState: ObservableObject {
 
         let (rec, favs, pk) = await (recentTask, favTask, pkTask)
         if let rec {
-            self.recent = rec.filter { CoreCatalog.isPlayable(sys: $0.sys) }
+            self.recent = rec.filter { CoreCatalog.isPlayable(sys: $0.sys) && ($0.sys != "web" || familyGameKeys.contains($0.id)) }
         }
         if let favs {
-            self.favorites = favs.filter { CoreCatalog.isPlayable(sys: $0.sys) }
+            self.favorites = favs.filter { CoreCatalog.isPlayable(sys: $0.sys) && ($0.sys != "web" || familyGameKeys.contains($0.g.key)) }
         }
         self.pokemonConfig = pk
 

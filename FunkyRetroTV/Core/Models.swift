@@ -49,6 +49,7 @@ struct RetroGame: Codable, Identifiable, Hashable {
     let played: String?
     let maker: String?
     let hidden: Int?
+    let native: String?      // core of a family game that has a native build
 
     var id: String { "\(sys ?? "")|\(g ?? f ?? key)" }
     var hasThumb: Bool { (thumb ?? 0) == 1 }
@@ -84,7 +85,8 @@ struct RetroGame: Codable, Identifiable, Hashable {
         discs: Int? = nil,
         played: String? = nil,
         maker: String? = nil,
-        hidden: Int? = nil
+        hidden: Int? = nil,
+        native: String? = nil
     ) {
         self.sys = sys
         self.key = key
@@ -100,10 +102,11 @@ struct RetroGame: Codable, Identifiable, Hashable {
         self.played = played
         self.maker = maker
         self.hidden = hidden
+        self.native = native
     }
 
     enum CodingKeys: String, CodingKey {
-        case sys, key, title, year, region, size, f, g, thumb, variants, discs, played, maker, hidden
+        case sys, key, title, year, region, size, f, g, thumb, variants, discs, played, maker, hidden, native
     }
 
     init(from decoder: Decoder) throws {
@@ -134,6 +137,7 @@ struct RetroGame: Codable, Identifiable, Hashable {
         played = try? c.decodeIfPresent(String.self, forKey: .played)
         maker = try? c.decodeIfPresent(String.self, forKey: .maker)
         hidden = try? c.decodeIfPresent(Int.self, forKey: .hidden)
+        native = try? c.decodeIfPresent(String.self, forKey: .native)
     }
 }
 

@@ -34,8 +34,34 @@ struct CoreSpec {
 enum CoreCatalog {
     /// Systems playable comfortably with Siri Remote alone (D-pad + OK = A + Play/Pause = B).
     static let remotePlayableSystems: Set<String> = [
-        "nes", "gb", "gbc", "sms", "gg", "sg1000", "pce", "atari2600", "atari7800"
+        "web", "nes", "gb", "gbc", "sms", "gg", "sg1000", "pce", "atari2600", "atari7800"
     ]
+
+    // MARK: - Family Games
+
+    /// Games of the NAS "web" shelf that come with their own native core. Such a core is a framework named
+    /// `<core>.family.libretro.framework`, added to the bundle when the IPA is packaged; the NAS names the core per game
+    /// (`native` in the list, `core` in the launch info), its data file is fetched like a ROM and its save is plain SRAM.
+    static let familyCores: [String: CoreSpec] = {
+        let suffix = ".family.libretro.framework"
+        guard let dir = Bundle.main.privateFrameworksURL,
+              let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return [:] }
+        var out: [String: CoreSpec] = [:]
+        for folder in names where folder.hasSuffix(suffix) {
+            let core = String(folder.dropLast(suffix.count))
+            out[core] = CoreSpec(
+                name: core, frameworkBase: "\(core).family.libretro", displayName: "Game gia đình",
+                options: [:], safeOptions: [:], defaultFilter: .smooth, keepZip: false, usesHWRender: true
+            )
+        }
+        return out
+    }()
+
+    /// tvOS has no web view, so only games of the "web" shelf with a bundled native core can be played here.
+    static func isPlayable(game: RetroGame, sys: String) -> Bool {
+        guard isPlayable(sys: sys) else { return false }
+        return sys != "web" || familyCores[game.native ?? ""] != nil
+    }
 
     static func needsGamepad(_ sys: String) -> Bool {
         !remotePlayableSystems.contains(sys)
@@ -211,11 +237,12 @@ enum CoreCatalog {
     ]
 
     static func isPlayable(sys: String) -> Bool {
-        if sys == "web" { return false } // tvOS does not have WKWebView
+        if sys == "web" { return !familyCores.isEmpty } // tvOS does not have WKWebView: native family games only
         return sys == "arcade" || sys == "neogeo" || bySystem[sys] != nil
     }
 
     static func spec(forSystem sys: String, webCore: String?) -> CoreSpec? {
+        if sys == "web" { return webCore.flatMap { familyCores[$0] } }
         if sys == "arcade" || sys == "neogeo" {
             if let wc = webCore, let c = arcadeCores[wc] { return c }
             return arcadeCores["fbneo"]

@@ -109,7 +109,7 @@ final class RetroAPIClient {
 
     func fetchGames(sys: String) async throws -> [RetroGame] {
         let resp: RetroGamesResponse = try await getJSON("\(baseURL)/api/games/\(sys)")
-        return resp.games.filter { !$0.isHidden }
+        return resp.games.filter { !$0.isHidden && CoreCatalog.isPlayable(game: $0, sys: sys) }
     }
 
     func search(query: String) async throws -> [RetroGame] {
